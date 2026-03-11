@@ -1,0 +1,26 @@
+package com.jpmc.midascore;
+
+import com.jpmc.midascore.foundation.Transaction;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class KafkaProducer {
+    private final String topic;
+    private final KafkaTemplate<String, Transaction> kafkaTemplate;
+
+    public KafkaProducer(@Value("${general.kafka-topic}") String topic, KafkaTemplate<String, Transaction> kafkaTemplate) {
+        this.topic = topic;
+        this.kafkaTemplate = kafkaTemplate;
+    }
+
+    public void send(String transactionLine) {
+        String[] transactionData = transactionLine.split(", ");
+        // Defensive trimming for Windows/mixed line endings.
+        long senderId = Long.parseLong(transactionData[0].trim());
+        long recipientId = Long.parseLong(transactionData[1].trim());
+        float amount = Float.parseFloat(transactionData[2].trim());
+        kafkaTemplate.send(topic, new Transaction(senderId, recipientId, amount));
+    }
+}
